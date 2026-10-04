@@ -1,6 +1,6 @@
 # Email templates
 
-Available from version 0.2.0 through `@brim-software/email-kit/templates`. Version 0.1.0 provides the transport only.
+Available from version 0.2.0 through `@brim-software/email-kit/templates`. Version 0.1.0 provides the transport only. Version 0.3.0 adds security-change and password-changed notifications.
 
 Each renderer returns `{ subject, text, html }`. Render independently of the email transport, then pass the result to `client.send({ to, ...message })`. No framework, database, filesystem, environment variable, or network access is required to render.
 
@@ -9,6 +9,8 @@ Each renderer returns `{ subject, text, html }`. Render independently of the ema
 | Renderer                            | Purpose                                         | Required content beyond brand and action URL                                                    |
 | ----------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `renderVerificationEmail`           | Account email verification and resend           | `expirationText`                                                                                |
+| `renderPasswordChangedEmail`        | Password change notification                    | Optional `summary`, `context`, `actionLabel`; app supplies recovery URL                         |
+| `renderSecurityChangeEmail`         | Credential/security change notification         | `change`; optional `context`, `actionLabel`                                                     |
 | `renderPasswordResetEmail`          | Requested password recovery                     | `expirationText`                                                                                |
 | `renderInvitationEmail`             | Generic invitation                              | `resourceName`, `expirationText`; optional `inviterName`                                        |
 | `renderOrganizationInvitationEmail` | Company/team membership invitation              | `organizationName`, `expirationText`; optional `inviterName`                                    |
@@ -70,14 +72,43 @@ npm run preview:templates
 # Open .previews/index.html in a browser.
 ```
 
-The gallery includes verification/reset examples for three brands, every invitation variant, announcements, official notices, six task-notification examples, a custom action, and a long-content layout check. It uses synthetic URLs and never sends mail. Every example includes separate HTML and plain-text files. Run `node examples/template-previews.mjs /your/output/path` after building to choose an output directory.
+The gallery includes verification/reset/security examples for three brands, every invitation variant, announcements, official notices, six task-notification examples, a custom action, and a long-content layout check. It uses synthetic URLs and never sends mail. Every example includes separate HTML and plain-text files. Run `node examples/template-previews.mjs /your/output/path` after building to choose an output directory.
 
 Design uses a fluid single-column table layout, a 560px content cap, inline styles, system fonts, large buttons, visible fallback links, and an Outlook conditional width wrapper. Brand names, long URLs, and body text wrap on narrow screens. Borders and corner rounding may degrade gracefully in older clients.
 
 Browser viewport checks cannot establish compatibility with every mail client. Before release, inspect captured test messages in Gmail, Outlook, and Apple Mail, including mobile, dark mode, and images disabled. Do not claim universal client certification based on the preview gallery. There are no tracking pixels or remote image dependencies.
 
-## Current review evidence
+## Security notifications
 
-All 16 transport/template tests passed, including unsafe-link rejection, HTML escaping, required expiry copy, theme validation, and per-template configuration overrides. The packed package passed external ESM imports and TypeScript consumer contracts for the templates subpath.
+```ts
+import { renderPasswordChangedEmail, renderSecurityChangeEmail } from '@brim-software/email-kit/templates';
 
-The 20 generated examples were checked in Chromium at 320, 390, 768, and 1280 CSS pixels (80 checks). Every example had no horizontal overflow, a primary button at least 44 CSS pixels high, and primary-button text contrast at least 4.5:1. Verification, project invitation, announcement, and task-notification screenshots were visually inspected. Real Gmail/Outlook/Apple Mail and dark-mode inbox acceptance are still pending.
+renderPasswordChangedEmail({
+  brand: { name: 'Your app' },
+  actionUrl: 'https://app.example.com/recover',
+  linkPolicy: { allowedOrigins: ['https://app.example.com'] },
+  // Supply this only if your application actually revokes sessions:
+  summary: 'Your password changed and existing sessions were signed out.',
+  context: 'If you did not make this change, secure your account and contact support.'
+});
+
+renderSecurityChangeEmail({
+  brand: { name: 'Your app' },
+  change: 'Passkey added',
+  actionUrl: 'https://app.example.com/security',
+  linkPolicy: { allowedOrigins: ['https://app.example.com'] }
+});
+```
+
+These are notifications, not token-consuming workflows. They require no expiry
+wording and do not revoke sessions, remove credentials, or enforce recovery.
+Default copy makes no claim that those actions occurred. Customize subject,
+summary (password-changed), context, action label, and common copy as needed.
+
+## Verification
+
+The maintained template cases cover every renderer with unit checks for content,
+escaping, customization, and allowed links, plus Chromium desktop/mobile layout
+checks. The preview gallery includes security notifications for all three brands.
+Packed-consumer tests verify public imports and declarations. These checks do
+not certify Gmail, Outlook, Apple Mail, or dark-mode inbox rendering.

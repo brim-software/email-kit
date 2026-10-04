@@ -95,3 +95,13 @@ npx playwright show-report
 
 Coverage reports help identify gaps; no percentage is a substitute for testing
 security boundaries and delivery outcomes.
+
+## Shared configuration and commands
+
+Unit tests cover environment parsing, production/preview safeguards, sender
+customization, native port validation, and explicit live-send opt-in. Integration
+tests verify diagnostics over a real disposable SMTP socket and native process
+arguments/missing-binary errors using a temporary executable. No installed
+Mailpit binary or live provider is required. Packed-consumer tests exercise the
+configuration export, development subpath, CLI, and TypeScript declarations.
+New security templates join the existing unit and desktop/mobile browser cases.

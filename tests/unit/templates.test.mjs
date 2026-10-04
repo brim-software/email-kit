@@ -4,7 +4,7 @@ import * as templates from '../../src/templates.ts';
 import { base, templateCases } from '../support/templates.mjs';
 
 const cases = templateCases.map(([name, renderer, options]) => [name, templates[renderer], options]);
-const contentTemplates = ['announcement', 'official notice', 'notification'];
+const contentTemplates = ['announcement', 'official notice', 'notification', 'password changed', 'security change'];
 const tokenCases = cases.filter(([name]) => !contentTemplates.includes(name));
 const contentCases = cases.filter(([name]) => contentTemplates.includes(name));
 
@@ -143,4 +143,20 @@ test.each(cases)('%s allows translated copy and metadata', (_name, render, optio
   }
 
   assert.ok(mail.html.includes('Aperçu'));
+});
+
+test('password and security notifications do not claim app security actions by default', () => {
+  const { expirationText, ...options } = base;
+  void expirationText;
+  const password = templates.renderPasswordChangedEmail(options);
+  assert.ok(!password.text.includes('sessions'));
+  assert.ok(password.text.includes('was changed'));
+  const customized = templates.renderPasswordChangedEmail({
+    ...options,
+    summary: 'Existing sessions were revoked.',
+    context: 'Contact your administrator.'
+  });
+  assert.ok(customized.text.includes('Existing sessions were revoked.'));
+  assert.ok(customized.text.includes('Contact your administrator.'));
+  assert.throws(() => templates.renderSecurityChangeEmail({ ...options, change: '' }), templates.EmailTemplateError);
 });

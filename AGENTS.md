@@ -11,6 +11,10 @@ these notes.
   library for Waiger, Keystone, Gather, and other consumers. Consider all three
   existing applications when changing shared behavior; their individual plans
   are inputs, not the library's specification.
+- Keep the standard environment helper and development CLI framework-independent.
+  Apps map framework aliases and trusted deployment identity. Native Mailpit
+  commands require an installed binary and bind loopback; diagnostics send once
+  and require explicit live opt-in plus an allowlist.
 - Keep SMTP delivery, local capture, memory testing, and reusable templates simple
   to use. Keep framework adapters and product-specific behavior in consuming apps
   or examples. Preserve public exports and TypeScript consumer contracts when

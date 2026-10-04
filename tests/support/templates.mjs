@@ -8,6 +8,8 @@ export const base = {
 export const templateCases = [
   ['verification', 'renderVerificationEmail', base],
   ['password reset', 'renderPasswordResetEmail', base],
+  ['password changed', 'renderPasswordChangedEmail', base],
+  ['security change', 'renderSecurityChangeEmail', { ...base, change: 'Passkey added' }],
   ['invitation', 'renderInvitationEmail', { ...base, resourceName: 'The team' }],
   ['organization', 'renderOrganizationInvitationEmail', { ...base, organizationName: 'Builder & Sons' }],
   [

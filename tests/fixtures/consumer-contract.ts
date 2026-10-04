@@ -1,6 +1,8 @@
-import { createEmailClient, type SendResult } from '@brim-software/email-kit';
+import { createEmailClient, resolveEmailConfig, type SendResult } from '@brim-software/email-kit';
 import {
   renderVerificationEmail,
+  renderPasswordChangedEmail,
+  renderSecurityChangeEmail,
   renderPortalInvitationEmail,
   renderNotificationEmail,
   type EmailBrand
@@ -47,3 +49,7 @@ renderNotificationEmail({
 void result;
 void authCallback;
 void waigerEmail;
+
+createEmailClient(resolveEmailConfig({ EMAIL_MODE: 'memory', EMAIL_ENVIRONMENT: 'test' }));
+renderPasswordChangedEmail({ brand, actionUrl: 'https://example.com/recover' });
+renderSecurityChangeEmail({ brand, actionUrl: 'https://example.com/security', change: 'Passkey added' });

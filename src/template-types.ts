@@ -109,3 +109,19 @@ export type EmailLayoutOptions = BaseEmailOptions & {
   body?: string;
   preferencesUrl?: string;
 };
+
+export type SecurityChangeEmailOptions = BaseEmailOptions & {
+  actionUrl: string;
+  change: string;
+  subject?: string;
+  context?: string;
+  actionLabel?: string;
+};
+
+export type PasswordChangedEmailOptions = BaseEmailOptions & {
+  actionUrl: string;
+  subject?: string;
+  summary?: string;
+  context?: string;
+  actionLabel?: string;
+};

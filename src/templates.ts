@@ -7,7 +7,9 @@ import type {
   ProjectInvitationEmailOptions,
   PortalInvitationEmailOptions,
   AnnouncementEmailOptions,
-  NotificationEmailOptions
+  NotificationEmailOptions,
+  SecurityChangeEmailOptions,
+  PasswordChangedEmailOptions
 } from './template-types.js';
 import { requireText, validateOptionalText } from './template-validation.js';
 import { renderEmailLayout } from './template-layout.js';
@@ -25,7 +27,9 @@ export type {
   ProjectInvitationEmailOptions,
   PortalInvitationEmailOptions,
   AnnouncementEmailOptions,
-  NotificationEmailOptions
+  NotificationEmailOptions,
+  SecurityChangeEmailOptions,
+  PasswordChangedEmailOptions
 } from './template-types.js';
 
 export { EmailTemplateError } from './template-validation.js';
@@ -170,5 +174,34 @@ export function renderNotificationEmail(options: NotificationEmailOptions): Rend
     introduction: options.summary,
     actionLabel: options.actionLabel ?? 'View Update',
     securityText: 'Sign in to see the latest details. Your current permissions determine what you can access.'
+  });
+}
+
+/** Applications decide which events merit notification and what recovery actions apply. */
+export function renderSecurityChangeEmail(options: SecurityChangeEmailOptions): RenderedEmail {
+  requireText(options.change, 'Security change');
+
+  return renderNotificationEmail({
+    ...options,
+    subject: options.subject ?? `Your ${options.brand.name} security settings changed`,
+    heading: options.change,
+    summary: `${options.change} on your ${options.brand.name} account.`,
+    context:
+      options.context ??
+      'If you did not make this change, review your account security and contact support through a trusted channel.',
+    actionLabel: options.actionLabel ?? 'Review account security'
+  });
+}
+
+export function renderPasswordChangedEmail(options: PasswordChangedEmailOptions): RenderedEmail {
+  return renderNotificationEmail({
+    ...options,
+    subject: options.subject ?? `Your ${options.brand.name} password changed`,
+    heading: 'Password updated',
+    summary: options.summary ?? `The password for your ${options.brand.name} account was changed.`,
+    context:
+      options.context ??
+      'If you did not make this change, secure your account immediately and contact support through a trusted channel.',
+    actionLabel: options.actionLabel ?? 'Secure your account'
   });
 }

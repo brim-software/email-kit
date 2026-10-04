@@ -67,6 +67,31 @@ Linux systems missing browser dependencies can use
 `npx playwright install --with-deps chromium`. Tests need no Docker or live SMTP
 credentials. See the [testing guide](docs/TESTING.md) for individual test layers.
 
+## Configuration and development commands
+
+```js
+import { createEmailClient, resolveEmailConfig } from '@brim-software/email-kit';
+
+const email = createEmailClient(resolveEmailConfig(process.env, { fromName: 'My app' }));
+```
+
+Without overrides this selects local capture on `127.0.0.1:1025`. Set an explicit
+`EMAIL_ENVIRONMENT` for hosted previews. Production requires live SMTP.
+Framework adapters map their own aliases before calling this helper.
+
+After installing the package in your application:
+
+```sh
+npx email-kit check
+npx email-kit test
+npx email-kit mailpit
+```
+
+The commands use the current environment. They do not load `.env` or install
+Mailpit. `mailpit` requires its native binary on PATH and runs in the foreground.
+For npm scripts that load `.env`, Docker setup, live-send safeguards, and variable
+names, see [Usage](docs/USAGE.md#environment-configuration-and-development-commands).
+
 ## Optional: inspect sent mail in Mailpit
 
 For an SMTP inbox in your browser, install Docker with Compose support and run:
@@ -85,7 +110,7 @@ example, port overrides, shutdown, and using an existing capture server.
 put it on `PATH`, and run:
 
 ```sh
-mailpit --smtp 127.0.0.1:1025 --listen 127.0.0.1:8025
+npx email-kit mailpit
 ```
 
 Use the same capture configuration above. See the

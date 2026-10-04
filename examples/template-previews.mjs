@@ -34,6 +34,22 @@ for (const [name, brand] of Object.entries(brands)) {
     actionUrl: 'https://app.example.test/reset-password?token=preview-not-a-valid-token',
     expirationText: 'This password reset link will expire in 1 hour.'
   });
+  addPreview(
+    `${name.toLowerCase()}-password-changed`,
+    `${name}: password changed`,
+    templates.renderPasswordChangedEmail,
+    {
+      brand,
+      actionUrl: 'https://app.example.test/recover',
+      linkPolicy: account.linkPolicy
+    }
+  );
+  addPreview(`${name.toLowerCase()}-security-change`, `${name}: security change`, templates.renderSecurityChangeEmail, {
+    brand,
+    actionUrl: 'https://app.example.test/security',
+    linkPolicy: account.linkPolicy,
+    change: 'Passkey added'
+  });
 }
 
 const invitation = {

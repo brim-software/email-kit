@@ -1,6 +1,6 @@
 {
   "name": "@brim-software/email-kit",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Shared server email client for SMTP, local capture, and memory tests",
   "type": "module",
   "engines": {
@@ -14,6 +14,10 @@
     "./templates": {
       "types": "./dist/templates.d.ts",
       "import": "./dist/templates.js"
+    },
+    "./development": {
+      "types": "./dist/development.d.ts",
+      "import": "./dist/development.js"
     }
   },
   "files": [
@@ -78,5 +82,8 @@
   "publishConfig": {
     "registry": "https://registry.npmjs.org",
     "access": "public"
+  },
+  "bin": {
+    "email-kit": "./dist/cli.js"
   }
 }

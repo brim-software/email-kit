@@ -2,8 +2,10 @@
 
 Use the library in server code on Node.js 24+. Install the public package as shown
 in [the startup guide](../README.md), then create one client per server instance.
-The library reads explicit configuration; it does not load an application's
-`.env`, infer an environment from `NODE_ENV`, or start a background worker.
+The core client takes explicit configuration and does not load `.env` or start
+a background worker. The optional environment helper parses standard variables
+and uses `NODE_ENV` only as a fallback; hosted apps should supply their actual
+email environment explicitly.
 
 ## Choose a mode
 
@@ -102,7 +104,7 @@ If your application prefers an npm command, add this to its `package.json`:
 ```json
 {
   "scripts": {
-    "mailpit:start": "mailpit --smtp 127.0.0.1:1025 --listen 127.0.0.1:8025"
+    "mailpit:start": "email-kit mailpit"
   }
 }
 ```
@@ -176,34 +178,65 @@ is 30 seconds. Set `smtp.timeouts` fields `connection`, `greeting`, `dns`, or
 deadline. Transport is unpooled with a new connection per operation; content
 file/URL access and SMTP debug logging are disabled.
 
-## Add diagnostic commands to an application
+## Environment configuration and development commands
 
-Copy [examples/diagnostic.mjs](../examples/diagnostic.mjs) into the consuming app
-and add scripts to its `package.json`:
+`resolveEmailConfig(process.env, options)` is exported from the package root.
+It returns validated configuration; `createEmailClient(config)` still works for
+applications that prefer explicit objects.
+
+| Variable                                    | Purpose                                                                  |
+| ------------------------------------------- | ------------------------------------------------------------------------ |
+| `EMAIL_MODE`                                | `capture`, `memory`, or `live`; defaults to capture except in production |
+| `EMAIL_ENVIRONMENT`                         | `development`, `test`, `preview`, or `production`                        |
+| `EMAIL_FROM_NAME`                           | Display name; `options.fromName` takes precedence                        |
+| `EMAIL_CAPTURE_HOST` / `EMAIL_CAPTURE_PORT` | Capture server; defaults to `127.0.0.1:1025`                             |
+| `EMAIL_CAPTURE_HOSTS`                       | Comma-separated trusted capture hosts                                    |
+| `SMTP_FROM`                                 | Live sender address                                                      |
+| `SMTP_HOST` / `SMTP_PORT`                   | Live SMTP connection                                                     |
+| `SMTP_SECURE`                               | `true` for implicit TLS (default), `false` for required STARTTLS         |
+| `SMTP_USER` / `SMTP_PASSWORD`               | Optional live SMTP authentication                                        |
+| `EMAIL_RECIPIENT_ALLOWLIST`                 | Exact comma-separated recipients; required for non-production live mode  |
+| `EMAIL_TEST_TO`                             | Diagnostic recipient; defaults to `diagnostic@example.test`              |
+| `EMAIL_UI_PORT`                             | Native Mailpit browser port; defaults to `8025`                          |
+
+`options.environment` overrides environment variables. A Nuxt/Vercel adapter
+should map its aliases and pass the trusted deployment environment. Set
+`options.hosted: true` to reject loopback capture hosts on hosted infrastructure.
+`options.captureFrom` customizes the development sender (default
+`no-reply@email-kit.test`). Capture and memory never inherit live credentials.
+The helper also accepts the diagnostic example's legacy `EMAIL_FROM` and
+`EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_TLS`, `EMAIL_SMTP_USER`, and
+`EMAIL_SMTP_PASSWORD` variables. Prefer the standard names above for new setups.
+The core library has no Nuxt or Vercel dependency.
+
+Add scripts to your application after installing email-kit:
 
 ```json
 {
   "scripts": {
-    "email:check": "node examples/diagnostic.mjs check",
-    "email:test": "node examples/diagnostic.mjs test"
+    "email:check": "node --env-file-if-exists=.env node_modules/@brim-software/email-kit/dist/cli.js check",
+    "email:test": "node --env-file-if-exists=.env node_modules/@brim-software/email-kit/dist/cli.js test",
+    "mailpit:start": "node --env-file-if-exists=.env node_modules/@brim-software/email-kit/dist/cli.js mailpit"
   }
 }
 ```
 
-These are consumer scripts, not existing scripts in this library. Supply
-`EMAIL_MODE`, `EMAIL_ENVIRONMENT`, and `EMAIL_FROM` through the app environment.
-Capture/live modes also require `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, and
-`EMAIL_SMTP_TLS`. Optional settings include `EMAIL_FROM_NAME`,
-`EMAIL_SMTP_USER`, `EMAIL_SMTP_PASSWORD`, `EMAIL_CAPTURE_HOSTS`,
-`EMAIL_RECIPIENT_ALLOWLIST`, and `EMAIL_TEST_TO`. Comma-separated capture hosts
-and recipient allowlists are supported by this diagnostic adapter.
+Or run `npx email-kit check`, `npx email-kit test`, and `npx email-kit mailpit`
+with variables already exported. The commands do not automatically load `.env`.
 
-`email:check` verifies the transport without sending. `email:test` sends a
-synthetic message. The script does not load `.env` automatically; for an app that
-uses it, adapt the command to `node --env-file=.env examples/diagnostic.mjs test`.
-Live diagnostic sends additionally require `npm run email:test -- --live` and a
-recipient allowlist, even in production. Live test recipients must be real,
-approved addresses supplied through `EMAIL_TEST_TO`.
+`check` validates configuration and verifies the transport without sending.
+`test` sends one plain-text diagnostic, without usable account tokens. Live
+sends require `--live`, a recipient allowlist even in production, and a real
+approved `EMAIL_TEST_TO`. SMTP acceptance does not prove inbox delivery.
+`mailpit` starts the installed native binary on loopback, honoring
+`EMAIL_CAPTURE_PORT` and `EMAIL_UI_PORT`; Ctrl+C stops it. It does not install
+Mailpit or manage Docker. Use the Compose instructions above when using Docker.
+
+Adapters can import `runEmailCommand(args, env, options)` from
+`@brim-software/email-kit/development` to preserve their configuration mapping.
+The [diagnostic example](../examples/diagnostic.mjs) delegates to this helper.
+Mailpit and transport failures produce sanitized CLI errors without credentials,
+addresses, raw SMTP responses, or email bodies.
 
 ## Developer exercises
 

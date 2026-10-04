@@ -120,3 +120,6 @@ export function createEmailClient(input: EmailConfig): EmailClient {
     }
   };
 }
+
+export { resolveEmailConfig } from './environment.js';
+export type { EmailEnvironment, EmailEnvironmentOptions } from './environment.js';

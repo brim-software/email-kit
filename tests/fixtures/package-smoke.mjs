@@ -1,5 +1,7 @@
+import { execFileSync } from 'node:child_process';
+import { runEmailCommand } from '@brim-software/email-kit/development';
 import assert from 'node:assert/strict';
-import { createEmailClient, EmailSendError } from '@brim-software/email-kit';
+import { createEmailClient, resolveEmailConfig, EmailSendError } from '@brim-software/email-kit';
 import { renderVerificationEmail, renderAnnouncementEmail } from '@brim-software/email-kit/templates';
 
 const rendered = renderVerificationEmail({
@@ -46,3 +48,14 @@ assert.equal(error.responseCode, 550);
 assert.equal(JSON.stringify(error).includes('private token'), false);
 
 console.log('Packed ESM import, declarations, and consumer adapter contracts passed');
+
+await runEmailCommand(['check'], { EMAIL_MODE: 'memory', EMAIL_ENVIRONMENT: 'test' });
+assert.equal(resolveEmailConfig({ EMAIL_MODE: 'memory', EMAIL_ENVIRONMENT: 'test' }).mode, 'memory');
+const cli = new URL('./cli.js', import.meta.resolve('@brim-software/email-kit/development'));
+assert.match(
+  execFileSync(process.execPath, [cli.pathname, 'check'], {
+    env: { ...process.env, EMAIL_MODE: 'memory', EMAIL_ENVIRONMENT: 'test' },
+    encoding: 'utf8'
+  }),
+  /check passed/
+);
