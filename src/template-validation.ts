@@ -19,6 +19,13 @@ export function validateOptionalText(value: unknown, label: string) {
   }
 }
 
+/** A one-time code is 4 to 10 letters or digits and nothing else, so it can never carry markup or a link. */
+export function validateCode(value: unknown): asserts value is string {
+  if (typeof value !== 'string' || !/^[A-Za-z0-9]{4,10}$/.test(value)) {
+    throw new EmailTemplateError('Code must be 4 to 10 letters or digits');
+  }
+}
+
 export function escapeHtml(value: string): string {
   return value.replace(
     /[&<>"']/g,

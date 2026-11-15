@@ -28,6 +28,8 @@ export type EmailCopy = {
   preheader?: string;
   fallbackText?: string;
   preferencesLabel?: string;
+  /** The small label above a one-time code. */
+  codeLabel?: string;
 };
 
 export type BaseEmailOptions = {
@@ -97,8 +99,11 @@ export type EmailLayoutOptions = BaseEmailOptions & {
   eyebrow: string;
   heading: string;
   introduction: string;
-  actionUrl: string;
-  actionLabel: string;
+  /** A message has a button (`actionUrl` with `actionLabel`), a one-time `code`, or both. */
+  actionUrl?: string;
+  actionLabel?: string;
+  /** A one-time code the person types into the application. Shown large; never turned into a link. */
+  code?: string;
   securityText: string;
   expirationText?: string;
   context?: string;
@@ -124,4 +129,14 @@ export type PasswordChangedEmailOptions = BaseEmailOptions & {
   summary?: string;
   context?: string;
   actionLabel?: string;
+};
+
+export type CodeEmailOptions = BaseEmailOptions & {
+  /** The one-time code, 4 to 10 letters or digits. The application creates it, stores it, and enforces its expiry, its attempts and its single use. */
+  code: string;
+  expirationText: string;
+  securityText: string;
+  subject?: string;
+  heading?: string;
+  introduction?: string;
 };

@@ -2,6 +2,7 @@ import type { EmailLayoutOptions, RenderedEmail } from './template-types.js';
 import {
   EmailTemplateError,
   requireText,
+  validateCode,
   validateOptionalText,
   validateSingleLine,
   validateLink,
@@ -21,12 +22,17 @@ function renderParagraphs(value: string) {
     .join('');
 }
 
+// With exactOptionalPropertyTypes a missing value must be left out, not set to undefined.
+function optionalText<K extends string>(key: K, value: string | undefined): { [P in K]?: string } {
+  return value === undefined ? {} : ({ [key]: value } as { [P in K]?: string });
+}
+
 export function renderEmailLayout(input: EmailLayoutOptions): RenderedEmail {
   const options = {
     ...input,
     heading: input.copy?.heading ?? input.heading,
     introduction: input.copy?.introduction ?? input.introduction,
-    actionLabel: input.copy?.actionLabel ?? input.actionLabel,
+    ...optionalText('actionLabel', input.copy?.actionLabel ?? input.actionLabel),
     securityText: input.copy?.securityText ?? input.securityText,
     eyebrow: input.copy?.eyebrow ?? input.eyebrow
   };
@@ -44,6 +50,7 @@ export function renderEmailLayout(input: EmailLayoutOptions): RenderedEmail {
   const fallbackText =
     input.copy?.fallbackText ?? 'If the button does not work, copy and paste this link into your browser:';
   const preferencesLabel = input.copy?.preferencesLabel ?? 'Manage email preferences';
+  const codeLabel = input.copy?.codeLabel ?? 'Your code';
   const { brand } = options;
 
   requireText(brand?.name, 'Brand name');
@@ -54,17 +61,28 @@ export function renderEmailLayout(input: EmailLayoutOptions): RenderedEmail {
   for (const [label, value] of Object.entries({
     heading: options.heading,
     introduction: options.introduction,
-    actionLabel: options.actionLabel,
     securityText: options.securityText
   })) {
     requireText(value, label);
+  }
+
+  if (options.actionUrl === undefined && options.code === undefined) {
+    throw new EmailTemplateError('A message needs a button or a code');
+  }
+
+  if (options.actionUrl !== undefined) {
+    requireText(options.actionLabel, 'actionLabel');
+  }
+
+  if (options.code !== undefined) {
+    validateCode(options.code);
   }
 
   validateOptionalText(options.expirationText, 'Expiry text');
   validateOptionalText(options.context, 'Context');
   validateOptionalText(options.body, 'Body');
 
-  const action = validateLink(options.actionUrl, options.linkPolicy);
+  const action = options.actionUrl === undefined ? undefined : validateLink(options.actionUrl, options.linkPolicy);
   const preferences =
     options.preferencesUrl === undefined ? undefined : validateLink(options.preferencesUrl, options.linkPolicy);
   const button = getButtonColors(brand.accentColor ?? '#2563eb');
@@ -89,7 +107,8 @@ export function renderEmailLayout(input: EmailLayoutOptions): RenderedEmail {
     options.introduction,
     options.body,
     options.details?.map((detail) => `${detail.label}: ${detail.value}`).join('\n'),
-    `${options.actionLabel}: ${action}`,
+    options.code && `${codeLabel}: ${options.code}`,
+    action && `${options.actionLabel}: ${action}`,
     options.expirationText,
     options.securityText,
     preferences && `${preferencesLabel}: ${preferences}`,
@@ -106,6 +125,7 @@ export function renderEmailLayout(input: EmailLayoutOptions): RenderedEmail {
     detailRows,
     fallbackText,
     preferencesLabel,
+    codeLabel,
     introductionHtml: renderParagraphs(options.introduction),
     bodyHtml: options.body ? renderParagraphs(options.body) : ''
   });

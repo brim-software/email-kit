@@ -6,20 +6,21 @@ Each renderer returns `{ subject, text, html }`. Render independently of the ema
 
 ## Template catalog
 
-| Renderer                            | Purpose                                         | Required content beyond brand and action URL                                                    |
-| ----------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `renderVerificationEmail`           | Account email verification and resend           | `expirationText`                                                                                |
-| `renderPasswordChangedEmail`        | Password change notification                    | Optional `summary`, `context`, `actionLabel`; app supplies recovery URL                         |
-| `renderSecurityChangeEmail`         | Credential/security change notification         | `change`; optional `context`, `actionLabel`                                                     |
-| `renderPasswordResetEmail`          | Requested password recovery                     | `expirationText`                                                                                |
-| `renderInvitationEmail`             | Generic invitation                              | `resourceName`, `expirationText`; optional `inviterName`                                        |
-| `renderOrganizationInvitationEmail` | Company/team membership invitation              | `organizationName`, `expirationText`; optional `inviterName`                                    |
-| `renderProjectInvitationEmail`      | Project access invitation                       | `organizationName`, `projectName`, `expirationText`; optional `inviterName`                     |
-| `renderPortalInvitationEmail`       | Community/resident portal invitation            | `communityName`, `expirationText`                                                               |
-| `renderAnnouncementEmail`           | Community content with a protected portal link  | `senderName`, `title`, plain-text `body`; optional `preferencesUrl`                             |
-| `renderOfficialNoticeEmail`         | Same layout with official-notice classification | Same as announcement; classification does not establish legal delivery                          |
-| `renderNotificationEmail`           | Task/activity updates                           | `subject`, `heading`, `summary`; optional `context`, `details`, `actionLabel`, `preferencesUrl` |
-| `renderActionEmail`                 | Custom action message                           | `subject`, `heading`, `introduction`, `actionLabel`, `expirationText`, `securityText`           |
+| Renderer                            | Purpose                                         | Required content beyond brand and action URL                                                                        |
+| ----------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `renderVerificationEmail`           | Account email verification and resend           | `expirationText`                                                                                                    |
+| `renderPasswordChangedEmail`        | Password change notification                    | Optional `summary`, `context`, `actionLabel`; app supplies recovery URL                                             |
+| `renderSecurityChangeEmail`         | Credential/security change notification         | `change`; optional `context`, `actionLabel`                                                                         |
+| `renderPasswordResetEmail`          | Requested password recovery                     | `expirationText`                                                                                                    |
+| `renderInvitationEmail`             | Generic invitation                              | `resourceName`, `expirationText`; optional `inviterName`                                                            |
+| `renderOrganizationInvitationEmail` | Company/team membership invitation              | `organizationName`, `expirationText`; optional `inviterName`                                                        |
+| `renderProjectInvitationEmail`      | Project access invitation                       | `organizationName`, `projectName`, `expirationText`; optional `inviterName`                                         |
+| `renderPortalInvitationEmail`       | Community/resident portal invitation            | `communityName`, `expirationText`                                                                                   |
+| `renderAnnouncementEmail`           | Community content with a protected portal link  | `senderName`, `title`, plain-text `body`; optional `preferencesUrl`                                                 |
+| `renderOfficialNoticeEmail`         | Same layout with official-notice classification | Same as announcement; classification does not establish legal delivery                                              |
+| `renderNotificationEmail`           | Task/activity updates                           | `subject`, `heading`, `summary`; optional `context`, `details`, `actionLabel`, `preferencesUrl`                     |
+| `renderActionEmail`                 | Custom action message                           | `subject`, `heading`, `introduction`, `actionLabel`, `expirationText`, `securityText`                               |
+| `renderCodeEmail`                   | One-time code typed into the app (no link)      | `code` (4 to 10 letters or digits), `expirationText`, `securityText`; optional `subject`, `heading`, `introduction` |
 
 Subjects can be overridden on every renderer. Notifications cover task assignment, submission, changes requested, approval, help requested, and declined tasks through app-supplied wording. Renderers do not infer event recipients or trigger sends.
 

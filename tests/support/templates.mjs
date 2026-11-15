@@ -5,6 +5,13 @@ export const base = {
   linkPolicy: { allowedOrigins: ['https://example.com'] }
 };
 
+export const codeBase = {
+  brand: { name: 'Example & Co', accentColor: '#abd03f' },
+  code: '482761',
+  expirationText: 'This code works once and expires in 10 minutes.',
+  securityText: 'If you did not ask for this, you can ignore this email.'
+};
+
 export const templateCases = [
   ['verification', 'renderVerificationEmail', base],
   ['password reset', 'renderPasswordResetEmail', base],

@@ -9,9 +9,10 @@ import type {
   AnnouncementEmailOptions,
   NotificationEmailOptions,
   SecurityChangeEmailOptions,
-  PasswordChangedEmailOptions
+  PasswordChangedEmailOptions,
+  CodeEmailOptions
 } from './template-types.js';
-import { requireText, validateOptionalText } from './template-validation.js';
+import { requireText, validateCode, validateOptionalText } from './template-validation.js';
 import { renderEmailLayout } from './template-layout.js';
 
 export type {
@@ -29,7 +30,8 @@ export type {
   AnnouncementEmailOptions,
   NotificationEmailOptions,
   SecurityChangeEmailOptions,
-  PasswordChangedEmailOptions
+  PasswordChangedEmailOptions,
+  CodeEmailOptions
 } from './template-types.js';
 
 export { EmailTemplateError } from './template-validation.js';
@@ -203,5 +205,22 @@ export function renderPasswordChangedEmail(options: PasswordChangedEmailOptions)
       options.context ??
       'If you did not make this change, secure your account immediately and contact support through a trusted channel.',
     actionLabel: options.actionLabel ?? 'Secure your account'
+  });
+}
+
+/**
+ * A one-time code the person types into the application, with no button and no link. The application creates the code, stores it safely, and
+ * enforces its expiry, its limited attempts and its single use; callers supply truthful expiry wording. Rendering never issues or checks a code.
+ */
+export function renderCodeEmail(options: CodeEmailOptions): RenderedEmail {
+  requireText(options.expirationText, 'Expiry text');
+  validateCode(options.code);
+
+  return renderEmailLayout({
+    ...options,
+    eyebrow: 'Verification code',
+    subject: options.subject ?? `Your ${options.brand.name} sign-in code`,
+    heading: options.heading ?? 'Your sign-in code',
+    introduction: options.introduction ?? 'Type this code on the screen where you asked for it.'
   });
 }

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import * as templates from '../../dist/templates.js';
-import { templateCases } from '../support/templates.mjs';
+import { codeBase, templateCases } from '../support/templates.mjs';
 
 async function expectResponsiveLayout(page) {
   const dimensions = await page.evaluate(() => ({
@@ -76,3 +76,26 @@ test('custom copy, long links, and notification details fit the viewport', async
   );
   await expectResponsiveLayout(page);
 });
+
+for (const [label, code] of [
+  ['a 6 digit code', '482761'],
+  ['the longest code', 'ABCD123456']
+]) {
+  test(`the code email shows ${label} readably, with nothing to tap`, async ({ page }) => {
+    const message = templates.renderCodeEmail({ ...codeBase, code });
+
+    await page.setContent(message.html);
+
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByText(code, { exact: true })).toBeVisible();
+    await expect(page.getByText(codeBase.expirationText)).toBeVisible();
+    await expect(page.locator('a')).toHaveCount(0);
+
+    const dimensions = await page.evaluate(() => ({
+      width: document.documentElement.clientWidth,
+      contentWidth: document.documentElement.scrollWidth
+    }));
+
+    expect(dimensions.contentWidth).toBeLessThanOrEqual(dimensions.width);
+  });
+}

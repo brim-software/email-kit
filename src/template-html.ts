@@ -4,7 +4,7 @@ import { escapeHtml } from './template-validation.js';
 type HtmlEmailOptions = {
   options: EmailLayoutOptions;
   language: string;
-  action: string;
+  action: string | undefined;
   preferences: string | undefined;
   button: {
     background: string;
@@ -13,6 +13,7 @@ type HtmlEmailOptions = {
   detailRows: string;
   fallbackText: string;
   preferencesLabel: string;
+  codeLabel: string;
   introductionHtml: string;
   bodyHtml: string;
 };
@@ -30,6 +31,7 @@ export function renderHtmlEmail({
   detailRows,
   fallbackText,
   preferencesLabel,
+  codeLabel,
   introductionHtml,
   bodyHtml
 }: HtmlEmailOptions): string {
@@ -51,6 +53,38 @@ export function renderHtmlEmail({
         style="margin:4px 0 24px;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;table-layout:fixed;">
         ${detailRows}
       </table>`
+    : '';
+
+  // A one-time code is plain, large, selectable text in a monospace face: nothing to tap, so nothing a mail scanner can open. Never a link.
+  const codeHtml = options.code
+    ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:26px 0 0;">
+        <tr>
+          <td align="center" style="background-color:#f3f5f8;border:1px solid #e2e8f0;border-radius:8px;padding:20px 12px;">
+            <p style="margin:0 0 6px;font-size:12px;line-height:1.4;color:#64748b;">${escapeHtml(codeLabel)}</p>
+            <p style="margin:0;padding-left:0.3em;font-family:'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace;font-size:30px;line-height:1.2;font-weight:bold;letter-spacing:0.3em;color:#172033;word-break:break-all;">${escapeHtml(options.code)}</p>
+          </td>
+        </tr>
+      </table>`
+    : '';
+
+  const actionHtml = action
+    ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:26px 0 0;max-width:100%;">
+                  <tr>
+                    <td bgcolor="${button.background}" style="border-radius:6px;mso-padding-alt:16px 24px;">
+                      <a href="${escapeHtml(action)}"
+                        style="display:inline-block;padding:16px 24px;color:${button.foreground};font-size:16px;line-height:1.4;font-weight:bold;text-decoration:none;border-radius:6px;">${escapeHtml(options.actionLabel ?? '')}</a>
+                    </td>
+                  </tr>
+                </table>`
+    : '';
+
+  const fallbackHtml = action
+    ? `<div style="margin-top:26px;border-top:1px solid #e2e8f0;padding-top:22px;">
+                  <p style="margin:0 0 8px;font-size:12px;line-height:1.6;color:#64748b;">${escapeHtml(fallbackText)}</p>
+                  <p style="margin:0;font-size:12px;line-height:1.7;word-break:break-all;overflow-wrap:anywhere;">
+                    <a href="${escapeHtml(action)}" style="color:#334155;text-decoration:underline;">${escapeHtml(action)}</a>
+                  </p>
+                </div>`
     : '';
 
   const preferencesHtml = preferences
@@ -93,23 +127,11 @@ export function renderHtmlEmail({
                 ${introductionHtml}${bodyHtml}
                 ${detailsHtml}
 
-                <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:26px 0 0;max-width:100%;">
-                  <tr>
-                    <td bgcolor="${button.background}" style="border-radius:6px;mso-padding-alt:16px 24px;">
-                      <a href="${escapeHtml(action)}"
-                        style="display:inline-block;padding:16px 24px;color:${button.foreground};font-size:16px;line-height:1.4;font-weight:bold;text-decoration:none;border-radius:6px;">${escapeHtml(options.actionLabel)}</a>
-                    </td>
-                  </tr>
-                </table>
+                ${codeHtml}${actionHtml}
 
                 ${expiryHtml}
 
-                <div style="margin-top:26px;border-top:1px solid #e2e8f0;padding-top:22px;">
-                  <p style="margin:0 0 8px;font-size:12px;line-height:1.6;color:#64748b;">${escapeHtml(fallbackText)}</p>
-                  <p style="margin:0;font-size:12px;line-height:1.7;word-break:break-all;overflow-wrap:anywhere;">
-                    <a href="${escapeHtml(action)}" style="color:#334155;text-decoration:underline;">${escapeHtml(action)}</a>
-                  </p>
-                </div>
+                ${fallbackHtml}
               </td>
             </tr>
 

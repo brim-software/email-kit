@@ -24,6 +24,12 @@ function addPreview(id, label, renderer, options) {
 }
 
 for (const [name, brand] of Object.entries(brands)) {
+  addPreview(`${name.toLowerCase()}-sign-in-code`, `${name}: sign-in code`, templates.renderCodeEmail, {
+    brand,
+    code: '482761',
+    expirationText: 'This code works once and expires in 10 minutes.',
+    securityText: `If you did not ask to sign in to ${brand.name}, you can ignore this email. Nobody can sign in without this code.`
+  });
   addPreview(`${name.toLowerCase()}-verification`, `${name}: email verification`, templates.renderVerificationEmail, {
     ...account,
     brand

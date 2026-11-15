@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import * as templates from '../../src/templates.ts';
-import { base, templateCases } from '../support/templates.mjs';
+import { base, codeBase, templateCases } from '../support/templates.mjs';
 
 const cases = templateCases.map(([name, renderer, options]) => [name, templates[renderer], options]);
 const contentTemplates = ['announcement', 'official notice', 'notification', 'password changed', 'security change'];
@@ -159,4 +159,70 @@ test('password and security notifications do not claim app security actions by d
   assert.ok(customized.text.includes('Existing sessions were revoked.'));
   assert.ok(customized.text.includes('Contact your administrator.'));
   assert.throws(() => templates.renderSecurityChangeEmail({ ...options, change: '' }), templates.EmailTemplateError);
+});
+
+test('code email shows the code large, with no button and no link, and says when it expires', () => {
+  const mail = templates.renderCodeEmail(codeBase);
+
+  assert.equal(mail.subject, 'Your Example & Co sign-in code');
+  assert.ok(mail.text.includes('Your code: 482761'));
+  assert.ok(mail.text.includes(codeBase.expirationText));
+  assert.ok(mail.text.includes(codeBase.securityText));
+  assert.match(mail.html, /Example &amp; Co/);
+  assert.match(mail.html, />482761</);
+  assert.match(mail.html, /<h1[^>]*>Your sign-in code<\/h1>/);
+  assert.match(mail.html, /Type this code on the screen where you asked for it\./);
+  assert.ok(!mail.html.includes('<a '));
+  assert.ok(!mail.html.includes('href'));
+  assert.ok(!/https?:\/\//.test(mail.text));
+  assert.ok(!mail.html.includes('<script'));
+});
+
+test('code email requires app-owned expiry wording', () => {
+  assert.throws(
+    () => templates.renderCodeEmail({ ...codeBase, expirationText: undefined }),
+    templates.EmailTemplateError
+  );
+  assert.throws(() => templates.renderCodeEmail({ ...codeBase, expirationText: '' }), templates.EmailTemplateError);
+  assert.throws(() => templates.renderCodeEmail({ ...codeBase, securityText: '' }), templates.EmailTemplateError);
+});
+
+test.each(['', '123', '12345678901', '12 34', '12-34', '<b>12</b>', '12\n34', 'abc"def', undefined, 482761])(
+  'code email refuses the code %j',
+  (code) => {
+    assert.throws(() => templates.renderCodeEmail({ ...codeBase, code }), templates.EmailTemplateError);
+  }
+);
+
+test.each(['1234', 'AB12cd', '0123456789'])('code email accepts the code %s', (code) => {
+  assert.ok(templates.renderCodeEmail({ ...codeBase, code }).text.includes(`Your code: ${code}`));
+});
+
+test('code email allows translated copy and metadata', () => {
+  const mail = templates.renderCodeEmail({
+    ...codeBase,
+    subject: 'Votre code',
+    language: 'fr',
+    heading: 'Votre code de connexion',
+    introduction: 'Saisissez ce code.',
+    copy: { codeLabel: 'Votre code', eyebrow: 'Code', preheader: 'Aperçu' }
+  });
+
+  assert.equal(mail.subject, 'Votre code');
+  assert.match(mail.html, /<html lang="fr">/);
+  assert.match(mail.html, /Votre code de connexion/);
+  assert.match(mail.html, />Votre code</);
+  assert.ok(mail.text.includes('Votre code: 482761'));
+});
+
+test('a message still needs a button or a code, and a button still needs its label', () => {
+  const { actionUrl, ...noButton } = templateCases.find(([name]) => name === 'action')[2];
+
+  assert.ok(actionUrl);
+  assert.throws(() => templates.renderActionEmail(noButton), templates.EmailTemplateError);
+  assert.throws(
+    () =>
+      templates.renderActionEmail({ ...templateCases.find(([name]) => name === 'action')[2], actionLabel: undefined }),
+    templates.EmailTemplateError
+  );
 });
