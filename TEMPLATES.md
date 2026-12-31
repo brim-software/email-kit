@@ -1,26 +1,27 @@
 # Email templates
 
-Available from version 0.2.0 through `@brim-software/email-kit/templates`. Version 0.1.0 provides the transport only. Version 0.3.0 adds security-change and password-changed notifications.
+Available from version 0.2.0 through `@brim-software/email-kit/templates`. Version 0.1.0 provides the transport only. Version 0.3.0 adds security-change and password-changed notifications. Version 0.5.0 adds account security emails with ready words for each event.
 
 Each renderer returns `{ subject, text, html }`. Render independently of the email transport, then pass the result to `client.send({ to, ...message })`. No framework, database, filesystem, environment variable, or network access is required to render.
 
 ## Template catalog
 
-| Renderer                            | Purpose                                         | Required content beyond brand and action URL                                                                        |
-| ----------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `renderVerificationEmail`           | Account email verification and resend           | `expirationText`                                                                                                    |
-| `renderPasswordChangedEmail`        | Password change notification                    | Optional `summary`, `context`, `actionLabel`; app supplies recovery URL                                             |
-| `renderSecurityChangeEmail`         | Credential/security change notification         | `change`; optional `context`, `actionLabel`                                                                         |
-| `renderPasswordResetEmail`          | Requested password recovery                     | `expirationText`                                                                                                    |
-| `renderInvitationEmail`             | Generic invitation                              | `resourceName`, `expirationText`; optional `inviterName`                                                            |
-| `renderOrganizationInvitationEmail` | Company/team membership invitation              | `organizationName`, `expirationText`; optional `inviterName`                                                        |
-| `renderProjectInvitationEmail`      | Project access invitation                       | `organizationName`, `projectName`, `expirationText`; optional `inviterName`                                         |
-| `renderPortalInvitationEmail`       | Community/resident portal invitation            | `communityName`, `expirationText`                                                                                   |
-| `renderAnnouncementEmail`           | Community content with a protected portal link  | `senderName`, `title`, plain-text `body`; optional `preferencesUrl`                                                 |
-| `renderOfficialNoticeEmail`         | Same layout with official-notice classification | Same as announcement; classification does not establish legal delivery                                              |
-| `renderNotificationEmail`           | Task/activity updates                           | `subject`, `heading`, `summary`; optional `context`, `details`, `actionLabel`, `preferencesUrl`                     |
-| `renderActionEmail`                 | Custom action message                           | `subject`, `heading`, `introduction`, `actionLabel`, `expirationText`, `securityText`                               |
-| `renderCodeEmail`                   | One-time code typed into the app (no link)      | `code` (4 to 10 letters or digits), `expirationText`, `securityText`; optional `subject`, `heading`, `introduction` |
+| Renderer                            | Purpose                                                       | Required content beyond brand and action URL                                                                        |
+| ----------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `renderVerificationEmail`           | Account email verification and resend                         | `expirationText`                                                                                                    |
+| `renderPasswordChangedEmail`        | Password change notification                                  | Optional `summary`, `context`, `actionLabel`; app supplies recovery URL                                             |
+| `renderSecurityChangeEmail`         | Credential/security change notification                       | `change`; optional `context`, `actionLabel`                                                                         |
+| `renderAccountSecurityEmail`        | Passkey, second step, recovery code or sign-in method changed | `event`; optional `recipientFirstName`, `ifNotYou`, `subject`, `heading`, `summary`, `actionLabel`                  |
+| `renderPasswordResetEmail`          | Requested password recovery                                   | `expirationText`                                                                                                    |
+| `renderInvitationEmail`             | Generic invitation                                            | `resourceName`, `expirationText`; optional `inviterName`                                                            |
+| `renderOrganizationInvitationEmail` | Company/team membership invitation                            | `organizationName`, `expirationText`; optional `inviterName`                                                        |
+| `renderProjectInvitationEmail`      | Project access invitation                                     | `organizationName`, `projectName`, `expirationText`; optional `inviterName`                                         |
+| `renderPortalInvitationEmail`       | Community/resident portal invitation                          | `communityName`, `expirationText`                                                                                   |
+| `renderAnnouncementEmail`           | Community content with a protected portal link                | `senderName`, `title`, plain-text `body`; optional `preferencesUrl`                                                 |
+| `renderOfficialNoticeEmail`         | Same layout with official-notice classification               | Same as announcement; classification does not establish legal delivery                                              |
+| `renderNotificationEmail`           | Task/activity updates                                         | `subject`, `heading`, `summary`; optional `context`, `details`, `actionLabel`, `preferencesUrl`                     |
+| `renderActionEmail`                 | Custom action message                                         | `subject`, `heading`, `introduction`, `actionLabel`, `expirationText`, `securityText`                               |
+| `renderCodeEmail`                   | One-time code typed into the app (no link)                    | `code` (4 to 10 letters or digits), `expirationText`, `securityText`; optional `subject`, `heading`, `introduction` |
 
 Subjects can be overridden on every renderer. Notifications cover task assignment, submission, changes requested, approval, help requested, and declined tasks through app-supplied wording. Renderers do not infer event recipients or trigger sends.
 
@@ -73,7 +74,7 @@ npm run preview:templates
 # Open .previews/index.html in a browser.
 ```
 
-The gallery includes verification/reset/security examples for three brands, every invitation variant, announcements, official notices, six task-notification examples, a custom action, and a long-content layout check. It uses synthetic URLs and never sends mail. Every example includes separate HTML and plain-text files. Run `node examples/template-previews.mjs /your/output/path` after building to choose an output directory.
+The gallery includes verification/reset/security examples and every account security event for three brands, every invitation variant, announcements, official notices, six task-notification examples, a custom action, and a long-content layout check. It uses synthetic URLs and never sends mail. Every example includes separate HTML and plain-text files. Run `node examples/template-previews.mjs /your/output/path` after building to choose an output directory.
 
 Design uses a fluid single-column table layout, a 560px content cap, inline styles, system fonts, large buttons, visible fallback links, and an Outlook conditional width wrapper. Brand names, long URLs, and body text wrap on narrow screens. Borders and corner rounding may degrade gracefully in older clients.
 
@@ -105,6 +106,43 @@ These are notifications, not token-consuming workflows. They require no expiry
 wording and do not revoke sessions, remove credentials, or enforce recovery.
 Default copy makes no claim that those actions occurred. Customize subject,
 summary (password-changed), context, action label, and common copy as needed.
+
+### Account security emails
+
+`renderAccountSecurityEmail` has ready words for each event, so an application
+only says what happened:
+
+```ts
+import { renderAccountSecurityEmail } from '@brim-software/email-kit/templates';
+
+renderAccountSecurityEmail({
+  brand: { name: 'Your app' },
+  event: { type: 'passkey-added', passkeyName: passkey.name },
+  recipientFirstName: 'Sam',
+  actionUrl: 'https://app.example.com/security',
+  linkPolicy: { allowedOrigins: ['https://app.example.com'] },
+  ifNotYou: 'If this was not you, remove that passkey under Security and contact support.'
+});
+```
+
+| `event.type`             | Also takes                   |
+| ------------------------ | ---------------------------- |
+| `passkey-added`          | Optional `passkeyName`       |
+| `passkey-removed`        | Optional `passkeyName`       |
+| `second-step-on`         |                              |
+| `second-step-off`        |                              |
+| `recovery-codes-created` |                              |
+| `recovery-code-used`     | `codesLeft`, a whole number  |
+| `sign-in-method-linked`  | `methodName`, such as Google |
+| `sign-in-method-removed` | `methodName`                 |
+
+The ready words claim only the event. If your application also signed out other
+devices or ended the old recovery codes, say so in your own `summary`, which
+takes the place of the whole ready summary, the greeting included.
+
+`actionUrl` opens a page of your application. Never pass a sign-in link, a
+one-time code or a recovery code: these emails reach whoever reads the inbox.
+Names are escaped and kept to one line.
 
 ## Verification
 

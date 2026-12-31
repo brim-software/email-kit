@@ -10,10 +10,12 @@ import type {
   NotificationEmailOptions,
   SecurityChangeEmailOptions,
   PasswordChangedEmailOptions,
+  AccountSecurityEmailOptions,
   CodeEmailOptions
 } from './template-types.js';
 import { requireText, validateCode, validateOptionalText } from './template-validation.js';
 import { renderEmailLayout } from './template-layout.js';
+import { accountSecurityWords, oneLine } from './account-security.js';
 
 export type {
   EmailBrand,
@@ -31,6 +33,8 @@ export type {
   NotificationEmailOptions,
   SecurityChangeEmailOptions,
   PasswordChangedEmailOptions,
+  AccountSecurityEvent,
+  AccountSecurityEmailOptions,
   CodeEmailOptions
 } from './template-types.js';
 
@@ -205,6 +209,34 @@ export function renderPasswordChangedEmail(options: PasswordChangedEmailOptions)
       options.context ??
       'If you did not make this change, secure your account immediately and contact support through a trusted channel.',
     actionLabel: options.actionLabel ?? 'Secure your account'
+  });
+}
+
+function greet(firstName: string | undefined, sentence: string): string {
+  return firstName === undefined
+    ? sentence.charAt(0).toUpperCase() + sentence.slice(1)
+    : `Hi ${oneLine(firstName, 'First name')}, ${sentence}`;
+}
+
+/**
+ * Tells someone that how they sign in changed. The application decides when to send it and adds what else it did; the link opens the
+ * application and grants nothing.
+ */
+export function renderAccountSecurityEmail(options: AccountSecurityEmailOptions): RenderedEmail {
+  const { event, recipientFirstName, ifNotYou, summary, ...shared } = options;
+  requireText(options.brand?.name, 'Brand name');
+  const words = accountSecurityWords(event, options.brand.name);
+
+  return renderEmailLayout({
+    ...shared,
+    eyebrow: 'Account security',
+    subject: options.subject ?? words.subject,
+    heading: options.heading ?? words.heading,
+    introduction: summary ?? greet(recipientFirstName, words.what),
+    body:
+      ifNotYou ?? 'If this was not you, review your account security and contact support through a trusted channel.',
+    actionLabel: options.actionLabel ?? 'Review account security',
+    securityText: `You received this email because it is about the security of your ${options.brand.name} account.`
   });
 }
 

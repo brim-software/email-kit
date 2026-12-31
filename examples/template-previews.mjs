@@ -17,6 +17,16 @@ const account = {
   expirationText: 'This verification link will expire in 24 hours.',
   linkPolicy: { allowedOrigins: ['https://app.example.test'] }
 };
+const securityEvents = [
+  ['passkey added', { type: 'passkey-added', passkeyName: 'iPhone' }],
+  ['passkey removed', { type: 'passkey-removed', passkeyName: 'Old laptop' }],
+  ['second step on', { type: 'second-step-on' }],
+  ['second step off', { type: 'second-step-off' }],
+  ['new recovery codes', { type: 'recovery-codes-created' }],
+  ['recovery code used', { type: 'recovery-code-used', codesLeft: 7 }],
+  ['sign-in method linked', { type: 'sign-in-method-linked', methodName: 'Google' }],
+  ['sign-in method removed', { type: 'sign-in-method-removed', methodName: 'Google' }]
+];
 const previews = [];
 
 function addPreview(id, label, renderer, options) {
@@ -56,6 +66,16 @@ for (const [name, brand] of Object.entries(brands)) {
     linkPolicy: account.linkPolicy,
     change: 'Passkey added'
   });
+
+  for (const [label, event] of securityEvents) {
+    addPreview(`${name.toLowerCase()}-${event.type}`, `${name}: ${label}`, templates.renderAccountSecurityEmail, {
+      brand,
+      actionUrl: 'https://app.example.test/security',
+      linkPolicy: account.linkPolicy,
+      recipientFirstName: 'Sam',
+      event
+    });
+  }
 }
 
 const invitation = {

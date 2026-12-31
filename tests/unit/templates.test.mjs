@@ -1,12 +1,13 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import * as templates from '../../src/templates.ts';
-import { base, codeBase, templateCases } from '../support/templates.mjs';
+import { base, codeBase, securityEvents, templateCases } from '../support/templates.mjs';
 
 const cases = templateCases.map(([name, renderer, options]) => [name, templates[renderer], options]);
 const contentTemplates = ['announcement', 'official notice', 'notification', 'password changed', 'security change'];
-const tokenCases = cases.filter(([name]) => !contentTemplates.includes(name));
-const contentCases = cases.filter(([name]) => contentTemplates.includes(name));
+const isContent = (name) => contentTemplates.includes(name) || name.startsWith('account security');
+const tokenCases = cases.filter(([name]) => !isContent(name));
+const contentCases = cases.filter(([name]) => isContent(name));
 
 const unsafeLinks = [
   'javascript:alert(1)',
@@ -159,6 +160,109 @@ test('password and security notifications do not claim app security actions by d
   assert.ok(customized.text.includes('Existing sessions were revoked.'));
   assert.ok(customized.text.includes('Contact your administrator.'));
   assert.throws(() => templates.renderSecurityChangeEmail({ ...options, change: '' }), templates.EmailTemplateError);
+});
+
+const securityBase = {
+  brand: base.brand,
+  actionUrl: 'https://example.com/security',
+  linkPolicy: base.linkPolicy
+};
+const renderSecurity = (event, more = {}) => templates.renderAccountSecurityEmail({ ...securityBase, event, ...more });
+
+test.each(securityEvents)('account security email has ready words for %j', (event, heading, what) => {
+  const mail = renderSecurity(event, { recipientFirstName: 'Sam' });
+
+  assert.ok(mail.subject.includes('your Example & Co account'));
+  assert.ok(mail.html.includes(`>${heading}</h1>`));
+  assert.ok(mail.text.includes(`Hi Sam, ${what} your Example & Co account`));
+  assert.ok(mail.text.includes('If this was not you'));
+  assert.ok(mail.text.includes('Review account security: https://example.com/security'));
+});
+
+test.each(securityEvents)('account security email claims only the event itself for %j', (event) => {
+  const { text } = renderSecurity(event);
+
+  assert.ok(!/signed out|no longer work|sessions|devices|permissions/i.test(text));
+});
+
+test('account security email starts with a capital when no first name is given', () => {
+  assert.ok(renderSecurity({ type: 'passkey-added' }).text.includes('\n\nA passkey was added to your'));
+});
+
+test('account security email says what happened before what to do about it', () => {
+  const { text, html } = renderSecurity({ type: 'second-step-off' });
+
+  for (const words of [text, html]) {
+    assert.ok(words.lastIndexOf('was turned off for') < words.indexOf('If this was not you'));
+  }
+});
+
+test.each([
+  [0, 'You have no recovery codes left.'],
+  [1, 'You have 1 recovery code left.'],
+  [7, 'You have 7 recovery codes left.']
+])('account security email says how many recovery codes are left: %i', (codesLeft, words) => {
+  assert.ok(renderSecurity({ type: 'recovery-code-used', codesLeft }).text.includes(words));
+});
+
+test.each([-1, 1.5, NaN, '7', undefined])('account security email refuses %j recovery codes left', (codesLeft) => {
+  assert.throws(() => renderSecurity({ type: 'recovery-code-used', codesLeft }), templates.EmailTemplateError);
+});
+
+test.each([
+  [{ type: 'password-stolen' }],
+  [undefined],
+  [{ type: 'sign-in-method-linked' }],
+  [{ type: 'sign-in-method-removed', methodName: ' ' }],
+  [{ type: 'passkey-added', passkeyName: '' }]
+])('account security email refuses the event %j', (event) => {
+  assert.throws(() => renderSecurity(event), templates.EmailTemplateError);
+});
+
+test("a passkey's name is escaped and kept to one line", () => {
+  const passkeyName = '  <b>My</b>\r\n\u2028 phone\t"x"\u202E ';
+  const mail = renderSecurity({ type: 'passkey-added', passkeyName });
+
+  assert.ok(mail.text.includes('A passkey (<b>My</b> phone "x") was added'));
+  assert.ok(mail.html.includes('A passkey (&lt;b&gt;My&lt;/b&gt; phone &quot;x&quot;) was added'));
+  assert.ok(!mail.html.includes('<b>My'));
+  assert.ok(!mail.subject.includes('phone'));
+});
+
+test('a first name and a sign-in method are kept to one line too', () => {
+  const mail = renderSecurity(
+    { type: 'sign-in-method-linked', methodName: 'Goo\ngle' },
+    { recipientFirstName: 'Sam\nLee' }
+  );
+
+  assert.equal(mail.subject, 'Goo gle was linked to your Example & Co account');
+  assert.ok(mail.text.includes('Hi Sam Lee, Goo gle was linked to'));
+});
+
+test('account security email takes the application’s own words', () => {
+  const mail = renderSecurity(
+    { type: 'passkey-removed', passkeyName: 'Laptop' },
+    {
+      recipientFirstName: 'Sam',
+      subject: 'Your subject',
+      heading: 'Your heading',
+      summary: 'A passkey went, and your other devices were signed out.',
+      ifNotYou: 'Call us.',
+      actionLabel: 'Sign in'
+    }
+  );
+
+  assert.equal(mail.subject, 'Your subject');
+  for (const words of [
+    'Your heading',
+    'A passkey went, and your other devices were signed out.',
+    'Call us.',
+    'Sign in: https://example.com/security'
+  ]) {
+    assert.ok(mail.text.includes(words));
+  }
+  assert.ok(!mail.text.includes('Laptop'));
+  assert.ok(!mail.text.includes('Hi Sam'));
 });
 
 test('code email shows the code large, with no button and no link, and says when it expires', () => {
