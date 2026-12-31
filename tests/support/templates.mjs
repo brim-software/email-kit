@@ -12,10 +12,26 @@ export const codeBase = {
   securityText: 'If you did not ask for this, you can ignore this email.'
 };
 
+export const securityEvents = [
+  [{ type: 'passkey-added', passkeyName: "Sam's iPhone" }, 'Passkey added', "a passkey (Sam's iPhone) was added to"],
+  [{ type: 'passkey-removed', passkeyName: 'Laptop' }, 'Passkey removed', 'a passkey (Laptop) was removed from'],
+  [{ type: 'second-step-on' }, 'Second step on', 'the second step when signing in was turned on for'],
+  [{ type: 'second-step-off' }, 'Second step off', 'the second step when signing in was turned off for'],
+  [{ type: 'recovery-codes-created' }, 'New recovery codes', 'new recovery codes were made for'],
+  [{ type: 'recovery-code-used', codesLeft: 7 }, 'Recovery code used', 'a recovery code was used for'],
+  [{ type: 'sign-in-method-linked', methodName: 'Google' }, 'Google linked', 'Google was linked to'],
+  [{ type: 'sign-in-method-removed', methodName: 'Google' }, 'Google removed', 'Google was removed from']
+];
+
 export const templateCases = [
   ['verification', 'renderVerificationEmail', base],
   ['password reset', 'renderPasswordResetEmail', base],
   ['password changed', 'renderPasswordChangedEmail', base],
+  ...securityEvents.map(([event]) => [
+    `account security: ${event.type}`,
+    'renderAccountSecurityEmail',
+    { ...base, event }
+  ]),
   ['security change', 'renderSecurityChangeEmail', { ...base, change: 'Passkey added' }],
   ['invitation', 'renderInvitationEmail', { ...base, resourceName: 'The team' }],
   ['organization', 'renderOrganizationInvitationEmail', { ...base, organizationName: 'Builder & Sons' }],

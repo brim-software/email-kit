@@ -131,6 +131,28 @@ export type PasswordChangedEmailOptions = BaseEmailOptions & {
   actionLabel?: string;
 };
 
+/** What happened to how someone signs in. Names are the person's own words or a provider's name, such as Google. */
+export type AccountSecurityEvent =
+  | { type: 'passkey-added' | 'passkey-removed'; passkeyName?: string }
+  | { type: 'second-step-on' | 'second-step-off' | 'recovery-codes-created' }
+  | { type: 'recovery-code-used'; codesLeft: number }
+  | { type: 'sign-in-method-linked' | 'sign-in-method-removed'; methodName: string };
+
+export type AccountSecurityEmailOptions = BaseEmailOptions & {
+  event: AccountSecurityEvent;
+  /** A page of the application. Never put a code or a link that signs in here. */
+  actionUrl: string;
+  /** Greets the person in the ready summary. */
+  recipientFirstName?: string;
+  /** What to do when the person did not do this. */
+  ifNotYou?: string;
+  subject?: string;
+  heading?: string;
+  /** Takes the place of the whole ready summary, the greeting included. */
+  summary?: string;
+  actionLabel?: string;
+};
+
 export type CodeEmailOptions = BaseEmailOptions & {
   /** The one-time code, 4 to 10 letters or digits. The application creates it, stores it, and enforces its expiry, its attempts and its single use. */
   code: string;

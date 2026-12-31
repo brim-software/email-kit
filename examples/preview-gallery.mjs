@@ -58,7 +58,7 @@ export function renderPreviewGallery(previews) {
     <main>
       <h1>Email-kit template gallery</h1>
       <p>
-        ${previews.length} examples covering account emails, invitations, announcements, and task notifications.
+        ${previews.length} examples covering account and security emails, invitations, announcements, and task notifications.
         All content is synthetic. Resize the window or open an email directly to inspect it at another width.
         Expiry values and branding here are examples, not application configuration.
       </p>

@@ -3,8 +3,10 @@ import {
   renderVerificationEmail,
   renderPasswordChangedEmail,
   renderSecurityChangeEmail,
+  renderAccountSecurityEmail,
   renderPortalInvitationEmail,
   renderNotificationEmail,
+  type AccountSecurityEvent,
   type EmailBrand
 } from '@brim-software/email-kit/templates';
 import { waigerEmail, accountEmail } from './consumers.js';
@@ -52,4 +54,6 @@ void waigerEmail;
 
 createEmailClient(resolveEmailConfig({ EMAIL_MODE: 'memory', EMAIL_ENVIRONMENT: 'test' }));
 renderPasswordChangedEmail({ brand, actionUrl: 'https://example.com/recover' });
+const event: AccountSecurityEvent = { type: 'recovery-code-used', codesLeft: 7 };
+renderAccountSecurityEmail({ brand, event, actionUrl: 'https://example.com/security', recipientFirstName: 'Sam' });
 renderSecurityChangeEmail({ brand, actionUrl: 'https://example.com/security', change: 'Passkey added' });
